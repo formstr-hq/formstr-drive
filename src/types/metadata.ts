@@ -97,6 +97,27 @@ export function isLegacyFile(file: FileMetadata): boolean {
 }
 
 /**
+ * Fills in the fields this app relies on that other NIP-FS clients leave out.
+ *
+ * The spec's shape (what @formstr/drive-sdk wrote up to 0.2.1) has no `id`,
+ * places a file by `parent` instead of `folder`, and lists `servers` rather
+ * than `server`. Such a file is perfectly usable, but used to be dropped as
+ * legacy (no `id`) and would then match no folder, so it never showed up.
+ *
+ * Only single-blob files get their `id` from the event's `d` tag: an old
+ * chunked file without one is a true {@link isLegacyFile} and must stay hidden,
+ * since this client can't read its blobs.
+ */
+export function withAppFields(file: FileMetadata, dTag: string): FileMetadata {
+  return {
+    ...file,
+    id: file.id || (file.blobHash ? dTag : file.id),
+    folder: file.folder || "/",
+    server: file.server || (file.servers?.[0] ?? file.server),
+  };
+}
+
+/**
  * True if this file was uploaded before the NIP-FS single-blob rewrite: its
  * metadata carries the old {@link ChunkRef}-per-blob layout (`chunks`)
  * instead of `blobHash`/`chunkSize` (segments concatenated into one blob).

@@ -1,7 +1,7 @@
 import { nip44, finalizeEvent, type Event } from "nostr-tools";
 import { hexToBytes } from "nostr-tools/utils";
 import { dataLayer, type PublishResult } from "@formstr/local-relay";
-import { chunkHashes, isLegacyBlobFormat, isLegacyFile, type FileMetadata } from "../types/metadata";
+import { chunkHashes, isLegacyBlobFormat, isLegacyFile, withAppFields, type FileMetadata } from "../types/metadata";
 import { BlossomClient } from "../blossom";
 import {
   getActiveDriveKey,
@@ -448,7 +448,7 @@ export function observeFileIndex(
 
     let metadata: FileMetadata | null = null;
     try {
-      metadata = decryptMetadataWithDriveKey(event.content, driveConversationKeys);
+      metadata = withAppFields(decryptMetadataWithDriveKey(event.content, driveConversationKeys), id);
     } catch (e) {
       skippedCount++;
       console.debug("[FileIndex] Skipping undecryptable event:", event.id, e);
@@ -593,7 +593,7 @@ export function observeFileIndex(
         const id = dTag?.[1];
         if (!id) continue;
         try {
-          const metadata = decryptMetadataWithDriveKey(event.content, freshKeys);
+          const metadata = withAppFields(decryptMetadataWithDriveKey(event.content, freshKeys), id);
           fileIndexStore.write(id, event.created_at, metadata, event);
           recovered++;
         } catch {
